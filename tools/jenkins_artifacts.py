@@ -10,10 +10,8 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-import shutil
 import subprocess
 import sys
-import tempfile
 
 import release_contract as release
 
@@ -85,13 +83,7 @@ def bundle_archive(archive: Path, output: Path, source_sha: str,
     # Recheck metadata/bytecode/licenses before copying anything into dist.
     for path, target in zip(expected, targets):
         release.inspect_jar(path, target, version)
-    with tempfile.TemporaryDirectory(prefix="packetweave-jenkins-bundle-") as scratch:
-        staging = Path(scratch)
-        for path, target in zip(expected, targets):
-            directory = staging / f"packetweave-{target}"
-            directory.mkdir()
-            shutil.copy2(path, directory / path.name)
-        return release.bundle(staging, output, version, source_sha)
+    return release.write_bundle(zip(targets, expected), output, version, source_sha)
 
 
 def main() -> None:
