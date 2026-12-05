@@ -1,3 +1,5 @@
+import org.gradle.api.attributes.java.TargetJvmVersion
+
 plugins {
     id 'java-library'
     id 'net.minecraftforge.gradle' version '[6.0,6.2)'
@@ -30,3 +32,56 @@ jar {
 publishing { publications { mavenJava(MavenPublication) { artifactId = base.archivesName.get(); from components.java } } }
 
 apply from: file('../../gradle/release-resources.gradle')
+
+// Stage genuine development and distribution variants from the SAME target
+// build. This repository is local-only; CI archives it before any publisher
+// can consume it. Preserve the original opt-in pilot for isolated tests.
+if (providers.gradleProperty('packetweaveMavenProducer').isPresent() ||
+    providers.gradleProperty('packetweaveForgeMavenPilot').isPresent()) {
+    def developmentJar = tasks.register('packetweaveDevelopmentJar', Jar) {
+        archiveClassifier = 'dev-shadow'
+        // The release contract accepts exactly one non-sources JAR in libs.
+        // Keep the development variant out of that distribution inventory.
+        destinationDirectory = layout.buildDirectory.dir('packetweave-development')
+        // This is the named, pre-reobfuscation output. It contains both the
+        // loader bridge and the common classes included by sourceSets.main.
+        from(sourceSets.main.output)
+        manifest { attributes 'Specification-Title': 'packetweave',
+                              'Implementation-Version': project.version }
+        preserveFileTimestamps = false
+        reproducibleFileOrder = true
+    }
+
+    def developmentApi = configurations.create('developmentApiElements') {
+        canBeResolved = false
+        canBeConsumed = true
+        attributes {
+            attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_API))
+            attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category, Category.LIBRARY))
+            attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE,
+                      objects.named(LibraryElements, LibraryElements.JAR))
+            attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling, Bundling.EXTERNAL))
+            attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 17)
+        }
+        // Never compete with the default release apiElements/runtimeElements.
+        outgoing.capability("com.nstut:" + base.archivesName.get() + "-development:" + project.version)
+        outgoing.artifact(developmentJar)
+    }
+    components.java.addVariantsFromConfiguration(developmentApi) { mapToMavenScope('compile') }
+
+    def producerMode = providers.gradleProperty('packetweaveMavenProducer').isPresent()
+    def localRepository = producerMode ? 'packetweaveStaging' : 'forgePilot'
+    publishing.repositories.maven {
+        name = localRepository
+        url = layout.buildDirectory.dir(producerMode ? 'packetweave-maven' : 'pilot-maven').get().asFile.toURI()
+    }
+
+    // ForgeGradle remaps the distribution JAR in place. Hashes in the Maven
+    // module and the copy into the repository must reflect those final bytes.
+    tasks.named('generateMetadataFileForMavenJavaPublication').configure {
+        dependsOn tasks.named('reobfJar')
+    }
+    tasks.named('publishMavenJavaPublicationTo' + localRepository.capitalize() + 'Repository').configure {
+        dependsOn tasks.named('reobfJar')
+    }
+}

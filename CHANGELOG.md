@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.7
+
+- Add protected Maven staging for the loader-neutral core and Forge 1.20.1, reusing the native Gradle build outputs.
+- Verify publication metadata, sources and the distinct Forge development artifact against the corresponding tested release bytes.
+- No transfer protocol or runtime API changes.
+
 ## 0.1.6
 
 - Migrate the complete native loader and shared-core verification matrix to Jenkins.

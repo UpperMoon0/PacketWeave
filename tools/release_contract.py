@@ -167,19 +167,23 @@ def production_jar(directory: Path, target: str, version: str) -> Path:
 
 
 def bundle(artifacts: Path, output: Path, version: str, source_sha: str) -> dict:
-    if not re.fullmatch(r"[0-9a-f]{40}", source_sha):
-        raise ValueError("A full source commit SHA is required")
     expected = ["core"] + [target["target"] for target in TARGETS]
     selected = [production_jar(artifacts / f"packetweave-{target}", target, version) for target in expected]
     all_jars = list(artifacts.rglob("*.jar"))
     if len(all_jars) != len(selected) or set(all_jars) != set(selected):
         raise ValueError("Release artifacts contain unexpected or duplicate jars")
-    # Validate the whole matrix before preparing any release files.
+    return write_bundle(zip(expected, selected), output, version, source_sha)
+
+
+def write_bundle(validated_jars, output: Path, version: str, source_sha: str) -> dict:
+    """Write a release bundle from a complete, already validated JAR matrix."""
+    if not re.fullmatch(r"[0-9a-f]{40}", source_sha):
+        raise ValueError("A full source commit SHA is required")
     if output.exists() and any(output.iterdir()):
         raise ValueError("Release output directory must be empty")
     output.mkdir(parents=True, exist_ok=True)
     assets = []
-    for target, jar in zip(expected, selected):
+    for target, jar in validated_jars:
         digest = hashlib.sha256(jar.read_bytes()).hexdigest()
         shutil.copy2(jar, output / jar.name)
         assets.append({"target": target, "file": jar.name, "sha256": digest})

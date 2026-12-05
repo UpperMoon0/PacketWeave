@@ -19,7 +19,7 @@ def offline_bundle(root: Path, output: Path) -> dict:
         raise ValueError("Dry-run dist must be directly under this checkout")
     actual_sha = jenkins.checked_out_sha(root)
     values = release.verify(root)
-    with tempfile.TemporaryDirectory(prefix="packetweave-release-offline-") as temp:
+    with tempfile.TemporaryDirectory(prefix=".packetweave-release-offline-", dir=root) as temp:
         scratch = Path(temp)
         archive = scratch / "producer"
         archive.mkdir()
@@ -44,7 +44,7 @@ def offline_bundle(root: Path, output: Path) -> dict:
         stage = scratch / "dist"
         manifest = jenkins.bundle_archive(archive, stage, actual_sha, values)
         # No publication, network calls, or environment credential access.
-        shutil.copytree(stage, output, symlinks=False)
+        stage.rename(output)
     return manifest
 
 
