@@ -1,5 +1,6 @@
 plugins {
     id 'java-library'
+    id 'maven-publish'
 }
 group = 'com.nstut'
 version = rootProject.mod_version
@@ -38,5 +39,22 @@ processResources {
             languageVersion = JavaLanguageVersion.of(runtime)
         }
         useJUnitPlatform()
+    }
+}
+
+// Local producer only: use the existing Java component, not a generated POM or
+// relabelled JAR. This pulls from the exact same Java outputs as the test lane.
+if (providers.gradleProperty('packetweaveMavenProducer').isPresent()) {
+    publishing {
+        publications {
+            mavenJava(MavenPublication) {
+                artifactId = base.archivesName.get()
+                from components.java
+            }
+        }
+        repositories.maven {
+            name = 'packetweaveStaging'
+            url = layout.buildDirectory.dir('packetweave-maven').get().asFile.toURI()
+        }
     }
 }
