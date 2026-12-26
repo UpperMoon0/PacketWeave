@@ -121,14 +121,6 @@ python tools/build_matrix.py build --all
 
 Use Java 8 to run the Forge 1.12.2 Gradle 5.6.4 build, Java 17 to run the Gradle 8.x Forge builds, and Java 25 for Fabric and NeoForge builds. Modern Gradle targets also need their declared compile toolchains. The core suite can additionally run with `:core:testJava8 :core:testJava25` to verify both ends of the supported runtime range. Each target Gradle build compiles classes to Java 8, 17, 21, or 25 as required.
 
-Every target has its own Gradle wrapper. Core and target builds are independent and do not require importing unrelated loader plugins. Production CI uses the reviewed `Jenkinsfile` and central `NsTut-CICD` library; legacy GitHub Actions workflows are disabled.
-
-## Releases and publishing
-
-Native Jenkins validates the loader-neutral core, Java 8/25 tests, all 11 loader targets, metadata, core classes and MIT license. The protected release publisher consumes the already-verified native main archive and derives its source-pinned 12-JAR manifest and checksums without rebuilding. The separate credential-free `Jenkinsfile.release` remains a manual dry run. A signed canonical version change and independent authorization are required; a green build alone does not publish a version. Live new-version publication and provider receipts remain pending acceptance.
-
-**All publishing secrets belong exclusively to the protected NsTut-CICD host and Azure Key Vault `nstutcommonkv`.** GitHub Actions is disabled. No GitHub Actions repository secret/variable, worker credential or general token may authorize a release. CurseForge project ID `1735096` is public configuration, not a secret. The protected publisher must fetch only its purpose-specific Key Vault credential after exact-source native acceptance.
-
-See [RELEASING.md](RELEASING.md) for the Jenkins cutover status, version/changelog requirements, dry runs, protected Key Vault names, publisher receipts and rollback policy.
+Every target has its own Gradle wrapper. Core and target builds are independent and do not require importing unrelated loader plugins.
 
 MIT licensed.
